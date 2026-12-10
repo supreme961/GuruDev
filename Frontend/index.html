@@ -3,52 +3,91 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Gurudev AI Radar and Cheat-Sheet">
-  <title>Gurudev - AI Radar & Cheat-Sheet</title>
+  <meta name="description" content="Gurudev AI Radar, Jargon &amp; Updates">
+  <title>Gurudev - AI Radar &amp; Jargon Decoder</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="header-content">
       <p class="eyebrow">Gurudev Learning Companion</p>
-      <h1>Gurudev - AI Radar &amp; Cheat-Sheet</h1>
-      <p class="subtitle">Compare useful AI tools without the jargon, hype, or information overload.</p>
+      <h1>Gurudev - AI Radar &amp; Jargon Decoder</h1>
+      <p class="subtitle">Compare useful AI tools and decode technical terms without the hype or information overload.</p>
     </div>
   </header>
 
   <main class="main-content">
-    <section class="controls" aria-label="Search and filter AI tools">
-      <label class="search-label" for="search-input">Search AI tools</label>
-      <div class="search-wrap">
-        <span class="search-icon" aria-hidden="true">⌕</span>
-        <input
-          id="search-input"
-          type="search"
-          placeholder="Search by company, model, or keyword..."
-          autocomplete="off"
-        >
-      </div>
+    <nav class="view-switcher" aria-label="Gurudev sections">
+      <button class="view-button active" type="button" data-view="radar-view" aria-controls="radar-view" aria-pressed="true">AI Radar</button>
+      <button class="view-button" type="button" data-view="decoder-view" aria-controls="decoder-view" aria-pressed="false">Jargon &amp; Updates</button>
+    </nav>
 
-      <div class="filter-list" aria-label="Filter AI tools by category">
-        <button class="filter-button active" type="button" data-category="All" aria-pressed="true">All</button>
-        <button class="filter-button" type="button" data-category="Coding" aria-pressed="false">Coding</button>
-        <button class="filter-button" type="button" data-category="Reasoning" aria-pressed="false">Reasoning</button>
-        <button class="filter-button" type="button" data-category="Fast &amp; Low-Cost" aria-pressed="false">Fast &amp; Low-Cost</button>
-        <button class="filter-button" type="button" data-category="Indian Languages" aria-pressed="false">Indian Languages</button>
-        <button class="filter-button" type="button" data-category="Enterprise / API" aria-pressed="false">Enterprise / API</button>
-      </div>
+    <section id="radar-view" aria-label="AI Radar">
+      <section class="controls" aria-label="Search and filter AI tools">
+        <label class="search-label" for="search-input">Search AI tools</label>
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search by company, model, or keyword..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="filter-list" aria-label="Filter AI tools by category">
+          <button class="filter-button active" type="button" data-category="All" aria-pressed="true">All</button>
+          <button class="filter-button" type="button" data-category="Coding" aria-pressed="false">Coding</button>
+          <button class="filter-button" type="button" data-category="Reasoning" aria-pressed="false">Reasoning</button>
+          <button class="filter-button" type="button" data-category="Fast &amp; Low-Cost" aria-pressed="false">Fast &amp; Low-Cost</button>
+          <button class="filter-button" type="button" data-category="Indian Languages" aria-pressed="false">Indian Languages</button>
+          <button class="filter-button" type="button" data-category="Enterprise / API" aria-pressed="false">Enterprise / API</button>
+        </div>
+      </section>
+
+      <section class="results-section" aria-label="AI tool results">
+        <p id="result-counter" class="result-counter" aria-live="polite">Showing 0 of 0 AI tools</p>
+        <div id="cards-grid" class="cards-grid"></div>
+        <p id="empty-state" class="empty-state" hidden>
+          No matching AI tools found. Try a different search or category.
+        </p>
+      </section>
     </section>
 
-    <section class="results-section" aria-label="AI tool results">
-      <p id="result-counter" class="result-counter" aria-live="polite">Showing 0 of 0 AI tools</p>
-      <div id="cards-grid" class="cards-grid"></div>
-      <p id="empty-state" class="empty-state" hidden>
-        No matching AI tools found. Try a different search or category.
-      </p>
+    <section id="decoder-view" class="decoder-view" aria-label="Jargon and ecosystem updates" hidden>
+      <div class="decoder-intro">
+        <p class="eyebrow">Form 2 · Learning library</p>
+        <h2>Make AI language make sense.</h2>
+        <p>Search a term or update, then open its analogy and Inspector takeaway. This version uses a small, curated library; it does not send text to an AI service.</p>
+      </div>
+
+      <section class="controls" aria-label="Search and filter the decoder library">
+        <label class="search-label" for="decoder-search">Search terms and updates</label>
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="decoder-search"
+            type="search"
+            placeholder="Try “context window” or “open weights”..."
+            autocomplete="off"
+          >
+        </div>
+        <div id="decoder-categories" class="filter-list" aria-label="Filter decoder entries by category"></div>
+      </section>
+
+      <section class="results-section" aria-label="Decoder entries">
+        <p id="decoder-counter" class="result-counter" aria-live="polite"></p>
+        <div id="decoder-cards" class="decoder-grid"></div>
+        <p id="decoder-empty" class="empty-state" hidden>
+          No matching entries. Try a shorter search or choose “All”.
+        </p>
+      </section>
     </section>
   </main>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="decoder-data.js"></script>
+  <script src="decoder.js"></script>
 </body>
 </html>
