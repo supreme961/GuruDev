@@ -20,6 +20,7 @@
     <nav class="view-switcher" aria-label="Gurudev sections">
       <button class="view-button active" type="button" data-view="radar-view" aria-controls="radar-view" aria-pressed="true">AI Radar</button>
       <button class="view-button" type="button" data-view="decoder-view" aria-controls="decoder-view" aria-pressed="false">Jargon &amp; Updates</button>
+      <button class="view-button" type="button" data-view="notebook-view" aria-controls="notebook-view" aria-pressed="false">Inspector Notebook</button>
     </nav>
 
     <section id="radar-view" aria-label="AI Radar">
@@ -83,11 +84,70 @@
         </p>
       </section>
     </section>
+
+    <section id="notebook-view" class="notebook-view" aria-label="Inspector Notebook" hidden>
+      <div class="decoder-intro">
+        <p class="eyebrow">Form 3 · Personal learning notebook</p>
+        <h2>Keep the ideas that make sense to you.</h2>
+        <p>Save a question, analogy, or takeaway in your own words. Your notes stay in this browser and are not sent to a server.</p>
+      </div>
+
+      <div class="notebook-layout">
+        <section class="notebook-editor" aria-labelledby="note-form-heading">
+          <h2 id="note-form-heading">Add an Inspector note</h2>
+          <p class="notebook-help">A short personal explanation is easier to revisit than a copied definition.</p>
+          <form id="note-form">
+            <label class="notebook-field" for="note-type">
+              Note type
+              <select id="note-type" name="type">
+                <option value="Question">Question</option>
+                <option value="Analogy">Analogy</option>
+                <option value="Takeaway" selected>Takeaway</option>
+              </select>
+            </label>
+            <label class="notebook-field" for="note-title">
+              Title
+              <input id="note-title" name="title" type="text" maxlength="80" placeholder="e.g. What does a context window limit?" required>
+            </label>
+            <label class="notebook-field" for="note-body">
+              My note
+              <textarea id="note-body" name="body" rows="5" maxlength="1200" placeholder="Write the question, analogy, or takeaway in your own words..." required></textarea>
+            </label>
+            <label class="notebook-field" for="note-topic">
+              Related topic <span class="notebook-optional">(optional)</span>
+              <input id="note-topic" name="topic" type="text" maxlength="80" list="notebook-topics" placeholder="e.g. RAG or Gemini">
+              <datalist id="notebook-topics"></datalist>
+            </label>
+            <button id="save-note-button" class="notebook-submit" type="submit">Save note</button>
+          </form>
+        </section>
+
+        <section class="notebook-list-section" aria-label="Saved Inspector notes">
+          <div class="notebook-list-heading">
+            <div>
+              <h2>Your notes</h2>
+              <p id="notebook-counter" class="result-counter" aria-live="polite"></p>
+            </div>
+            <button id="reset-notes-button" class="notebook-reset" type="button">Reset to starter notes</button>
+          </div>
+          <label class="search-label" for="notebook-search">Search your notes</label>
+          <div class="search-wrap">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="notebook-search" type="search" placeholder="Search title, note, or topic..." autocomplete="off">
+          </div>
+          <div id="notebook-filters" class="filter-list" aria-label="Filter notes by type"></div>
+          <div id="notebook-cards" class="notebook-grid"></div>
+          <p id="notebook-empty" class="empty-state" hidden>No notes match your search. Try another word or choose “All”.</p>
+          <p id="notebook-status" class="notebook-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
   </main>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
   <script src="decoder-data.js"></script>
   <script src="decoder.js"></script>
+  <script src="notebook.js"></script>
 </body>
 </html>

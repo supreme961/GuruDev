@@ -106,18 +106,9 @@ Examples of topics that could be decoded include “context window,” “model 
 
 ### Form 3: Personal AI Notebook and Pocket Dictionary
 
-The third form will turn useful explanations and personal observations into a searchable learning notebook.
+Form 3 turns useful explanations and personal observations into a searchable learning notebook. Sprint 3 starts with personal Inspector notes: questions, analogies, and takeaways that can optionally be linked to a topic. Notes can be searched, filtered by type, deleted, and restored to the starter examples.
 
-Planned capabilities include:
-
-- Saving decoded terms and explanations
-- Adding personal notes and examples
-- Assigning categories or tags
-- Searching saved items
-- Revisiting concepts in a clean, organized list
-- Keeping important knowledge available in one personal place
-
-This form will function as a quick-reference pocket dictionary and revision system.
+The notebook is stored in this browser with `localStorage`; it is not an account, cloud backup, or automatic save of Decoder cards. Future steps can add actions to save a decoded term and its explanation directly.
 
 ### Minimum Viable Product Approach
 
@@ -159,7 +150,7 @@ Save, organize, or revisit personal notes
 
 1. **AI Radar:** The user searches or applies filters. The app compares the input with stored company and model data and displays matching cards.
 2. **Jargon Decoder:** The user pastes text or selects a term. The decoding logic or AI integration creates a structured, plain-language explanation.
-3. **Personal Notebook:** The user saves useful information. The app stores the text, category, and personal notes.
+3. **Personal Notebook:** The user writes a question, analogy, or takeaway. The app stores the note and optional topic in this browser.
 4. **Revision:** The user opens the notebook, searches saved items, and reviews previous concepts.
 
 ### Builder Workflow
@@ -188,9 +179,40 @@ Each sprint is a manageable milestone that should produce a useful working part 
 |---|---|---|
 | **Sprint 1** | Foundation and AI Radar UI, Form 1 MVP | Project folder setup, basic HTML, CSS, and JavaScript structure, main layout, company and model data, and working search and filters |
 | **Sprint 2** | Jargon and Update Decoder, Form 2 | A curated searchable glossary and update library, category filters, expandable explanations, dated source links, and inspection of empty and mobile states |
-| **Sprint 3** | Personal Notebook and Persistence, Form 3 | Save and revisit actions, organized saved-items view, search or categories, and browser or local persistence |
+| **Sprint 3** | Personal Notebook and Persistence, Form 3 | **Implemented:** personal Inspector notes, starter examples, type filters, search, delete/reset, and browser persistence |
 | **Sprint 4** | Polish, Responsiveness, and Deployment | Mobile and desktop testing, bug fixes, clear code comments, accessibility basics, and a live shareable URL |
 | **Sprint 5** | Iteration and Real-World Refinement | Real AI or API integration after the basics are understood, smarter workflows, UX improvements from daily use, and documented lessons |
+
+### Sprint 3: Inspector Notebook
+
+The notebook is a separate third view in the existing single page. It does not change the Radar or Decoder data, searches, filters, or cards.
+
+#### Small, inspectable architecture
+
+- `Frontend/index.html` adds the Notebook tab, note form, topic suggestions, filters, and saved-note area.
+- `Frontend/decoder.js` now switches among the three page views; the Radar and Decoder each keep their own search and filter state.
+- `Frontend/notebook.js` owns notebook state, starter notes, validation, search/filtering, rendering, and browser storage.
+- `Frontend/style.css` styles the new form and notes using the existing page colors, borders, and responsive breakpoints.
+
+Each saved note has an `id`, `type` (`Question`, `Analogy`, or `Takeaway`), `title`, `body`, optional `topic`, and `createdAt` date. The topic field offers Radar and Decoder terms as suggestions, but can also contain any text.
+
+#### How state and browser storage stay in sync
+
+1. On first visit, the notebook checks the `gurudev.inspector-notes.v1` browser storage key. If it does not exist, three starter notes are saved there and shown.
+2. On later visits, the saved JSON is read and checked before it is displayed. The starter notes are not added again after a user deletes them all.
+3. Creating or deleting a note first writes the proposed list to storage. The on-screen list changes only if that write succeeds.
+4. If browser storage is blocked, unavailable, or contains invalid data, the notebook shows an error and disables editing rather than silently replacing saved notes.
+5. “Reset to starter notes” asks for confirmation before replacing personal notes. Each note also has its own Delete button.
+
+`localStorage` is specific to the current browser and website origin. It survives a page reload, but it does not sync across devices or browsers and can be cleared by browser settings.
+
+#### Inspector walkthrough
+
+1. Open **Inspector Notebook** and review the three examples. Their different types appear as filter buttons.
+2. Enter a title and note, optionally choose a suggested topic, then save. A whitespace-only title or note is rejected; both fields are required.
+3. Search for text from the title, note, type, or topic, or select a type filter. Use **All** to clear the type filter.
+4. Reload the page and check that the note remains. Switch to AI Radar and Jargon & Updates to confirm their searches and cards are still present.
+5. Delete one note to remove just that item. Use **Reset to starter notes** to replace the full list after confirming.
 
 ### Suggested Sprint Rhythm
 

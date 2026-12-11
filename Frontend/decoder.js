@@ -6,6 +6,7 @@ const decoderState = {
 const viewButtons = document.querySelectorAll(".view-button");
 const radarView = document.getElementById("radar-view");
 const decoderView = document.getElementById("decoder-view");
+const notebookView = document.getElementById("notebook-view");
 const decoderSearch = document.getElementById("decoder-search");
 const decoderCategories = document.getElementById("decoder-categories");
 const decoderCards = document.getElementById("decoder-cards");
@@ -19,9 +20,9 @@ function escapeDecoderHtml(value) {
 }
 
 function setActiveView(viewId) {
-  const isRadar = viewId === "radar-view";
-  radarView.hidden = !isRadar;
-  decoderView.hidden = isRadar;
+  [radarView, decoderView, notebookView].forEach((view) => {
+    view.hidden = view.id !== viewId;
+  });
 
   viewButtons.forEach((button) => {
     const isSelected = button.dataset.view === viewId;
