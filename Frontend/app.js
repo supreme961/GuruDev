@@ -124,3 +124,25 @@ filterButtons.forEach((button) => {
 
 // Initial render shows every AI tool.
 renderTools();
+
+window.gurudevApi.ready.then(async (isAvailable) => {
+  if (!isAvailable) {
+    return;
+  }
+
+  try {
+    const serverTools = await window.gurudevApi.getRadar();
+    if (!Array.isArray(serverTools)) {
+      throw new Error("The Radar endpoint returned an unexpected data format.");
+    }
+    aiTools = serverTools;
+    renderTools();
+    renderNotebookTopics();
+  } catch (error) {
+    console.error("Could not load Radar data from the backend.", error);
+    window.gurudevApi.setStatus(
+      "Backend is running, but Radar data could not be loaded. Showing the built-in data instead.",
+      true
+    );
+  }
+});

@@ -13,6 +13,7 @@
       <p class="eyebrow">Gurudev Learning Companion</p>
       <h1>Gurudev - AI Radar &amp; Jargon Decoder</h1>
       <p class="subtitle">Compare useful AI tools and decode technical terms without the hype or information overload.</p>
+      <p id="api-status" class="api-status" role="status" aria-live="polite">Checking backend connection...</p>
     </div>
   </header>
 
@@ -62,6 +63,11 @@
         <p>Search a term or update, then open its analogy and Inspector takeaway. This version uses a small, curated library; it does not send text to an AI service.</p>
       </div>
 
+      <div class="updates-sync">
+        <p id="updates-status" class="updates-status" role="status" aria-live="polite">Checking saved update data...</p>
+        <button id="refresh-updates" class="updates-refresh" type="button" disabled>Refresh official updates</button>
+      </div>
+
       <section class="controls" aria-label="Search and filter the decoder library">
         <label class="search-label" for="decoder-search">Search terms and updates</label>
         <div class="search-wrap">
@@ -89,7 +95,7 @@
       <div class="decoder-intro">
         <p class="eyebrow">Form 3 · Personal learning notebook</p>
         <h2>Keep the ideas that make sense to you.</h2>
-        <p>Save a question, analogy, or takeaway in your own words. Your notes stay in this browser and are not sent to a server.</p>
+        <p>Save a question, analogy, or takeaway in your own words. Notes use the backend when it is running, or stay in this browser when it is offline.</p>
       </div>
 
       <div class="notebook-layout">
@@ -145,8 +151,9 @@
   </main>
 
   <script src="data.js"></script>
-  <script src="app.js"></script>
   <script src="decoder-data.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
   <script src="decoder.js"></script>
   <script src="notebook.js"></script>
 </body>

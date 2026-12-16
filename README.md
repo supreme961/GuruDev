@@ -150,7 +150,7 @@ Save, organize, or revisit personal notes
 
 1. **AI Radar:** The user searches or applies filters. The app compares the input with stored company and model data and displays matching cards.
 2. **Jargon Decoder:** The user pastes text or selects a term. The decoding logic or AI integration creates a structured, plain-language explanation.
-3. **Personal Notebook:** The user writes a question, analogy, or takeaway. The app stores the note and optional topic in this browser.
+3. **Personal Notebook:** The user writes a question, analogy, or takeaway. Sprint 3 stores the note in this browser; Sprint 4 can store it in the backend's JSON file instead.
 4. **Revision:** The user opens the notebook, searches saved items, and reviews previous concepts.
 
 ### Builder Workflow
@@ -180,8 +180,8 @@ Each sprint is a manageable milestone that should produce a useful working part 
 | **Sprint 1** | Foundation and AI Radar UI, Form 1 MVP | Project folder setup, basic HTML, CSS, and JavaScript structure, main layout, company and model data, and working search and filters |
 | **Sprint 2** | Jargon and Update Decoder, Form 2 | A curated searchable glossary and update library, category filters, expandable explanations, dated source links, and inspection of empty and mobile states |
 | **Sprint 3** | Personal Notebook and Persistence, Form 3 | **Implemented:** personal Inspector notes, starter examples, type filters, search, delete/reset, and browser persistence |
-| **Sprint 4** | Polish, Responsiveness, and Deployment | Mobile and desktop testing, bug fixes, clear code comments, accessibility basics, and a live shareable URL |
-| **Sprint 5** | Iteration and Real-World Refinement | Real AI or API integration after the basics are understood, smarter workflows, UX improvements from daily use, and documented lessons |
+| **Sprint 4** | First Backend and Frontend Integration | A lightweight Node.js API, server-backed notebook notes saved as JSON, shared Radar/Jargon data, offline browser fallback, and an Inspector walkthrough |
+| **Sprint 5** | Real-World Release Sync | Refresh validated official Hugging Face Transformers releases through GitHub's API, cache them locally, and keep the Decoder useful when refresh fails |
 
 ### Sprint 3: Inspector Notebook
 
@@ -204,7 +204,7 @@ Each saved note has an `id`, `type` (`Question`, `Analogy`, or `Takeaway`), `tit
 4. If browser storage is blocked, unavailable, or contains invalid data, the notebook shows an error and disables editing rather than silently replacing saved notes.
 5. “Reset to starter notes” asks for confirmation before replacing personal notes. Each note also has its own Delete button.
 
-`localStorage` is specific to the current browser and website origin. It survives a page reload, but it does not sync across devices or browsers and can be cleared by browser settings.
+`localStorage` is specific to the current browser and website origin. It survives a page reload, but it does not sync across devices or browsers and can be cleared by browser settings. Sprint 4 keeps this as the fallback when the backend is offline.
 
 #### Inspector walkthrough
 
@@ -213,6 +213,196 @@ Each saved note has an `id`, `type` (`Question`, `Analogy`, or `Takeaway`), `tit
 3. Search for text from the title, note, type, or topic, or select a type filter. Use **All** to clear the type filter.
 4. Reload the page and check that the note remains. Switch to AI Radar and Jargon & Updates to confirm their searches and cards are still present.
 5. Delete one note to remove just that item. Use **Reset to starter notes** to replace the full list after confirming.
+
+### Sprint 4: First Backend
+
+Sprint 4 adds a small Node.js server using only Node's built-in HTTP and file-system modules. It serves the existing frontend and its API from the same address, so a beginner can follow a request without adding a framework, database, build step, or CORS configuration. Radar and Jargon stay in their existing frontend data files; the server imports those same files rather than maintaining a second copy.
+
+#### Repository layout
+
+```text
+GuruDev/
+|-- .gitignore
+|-- README.md
+|-- Frontend/
+|   |-- index.html
+|   |-- style.css
+|   |-- data.js
+|   |-- decoder-data.js
+|   |-- api.js
+|   |-- app.js
+|   |-- decoder.js
+|   `-- notebook.js
+`-- backend/
+    |-- server.js
+    |-- updates.js
+    |-- server.test.js
+    |-- package.json
+    `-- data/
+        |-- notes.json
+        `-- updates.json (created locally after a successful refresh)
+```
+
+#### Request and response flow
+
+```text
+Browser page (served from 127.0.0.1:3000)
+        |  GET /api/radar, /api/jargon, or /api/notes
+        |  PUT /api/notes to save notebook changes
+        v
+backend/server.js
+        |  validates the request and selects a route
+        +--> Radar/Jargon: reads the existing frontend data modules
+        `--> Notebook: reads/writes backend/data/notes.json
+        |
+        v
+JSON response --> frontend renders the result and status
+```
+
+`backend/data/notes.json` is a small, human-readable file, not a database. The server listens on `127.0.0.1` (this computer only) by default. When the page is opened directly as a file, or the API is unavailable, the frontend continues to use its bundled Radar/Jargon data and the Sprint 3 browser notebook.
+
+#### API routes
+
+| Method | Route | What it does |
+|---|---|---|
+| `GET` | `/api/health` | Confirms the server is responding |
+| `GET` | `/api/radar` | Returns the Radar entries from `Frontend/data.js` |
+| `GET` | `/api/jargon` | Returns glossary and update entries from `Frontend/decoder-data.js` |
+| `GET` | `/api/notes` | Returns saved notes; a missing notes file behaves like an empty list |
+| `PUT` | `/api/notes` | Validates and replaces the notes list in the JSON file |
+
+Notes are checked for a supported type, required text, field limits, valid dates, unique IDs, and a maximum list size. Invalid JSON or invalid note data receives an error response and does not replace the saved file.
+
+#### Start and test it (Windows PowerShell)
+
+Install Node.js 18 or newer first. From the repository root, start the server:
+
+```powershell
+cd .\backend
+npm start
+```
+
+Keep that terminal open. Open **http://127.0.0.1:3000** in a browser. Use a second PowerShell terminal to test the routes:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3000/api/health
+Invoke-RestMethod http://127.0.0.1:3000/api/radar
+Invoke-RestMethod http://127.0.0.1:3000/api/jargon
+Invoke-RestMethod http://127.0.0.1:3000/api/notes
+```
+
+To try a server-side save, then read the result:
+
+```powershell
+$note = @{
+  id = "inspector-test"
+  type = "Takeaway"
+  title = "My first API save"
+  body = "The browser sent this note to the local server."
+  topic = "Backend"
+  createdAt = (Get-Date).ToUniversalTime().ToString("o")
+}
+$body = ConvertTo-Json -InputObject @($note) -Depth 4
+Invoke-RestMethod -Uri http://127.0.0.1:3000/api/notes -Method Put -ContentType "application/json" -Body $body
+Invoke-RestMethod http://127.0.0.1:3000/api/notes
+```
+
+Run the focused automated API tests from `backend/` in another terminal:
+
+```powershell
+npm test
+```
+
+The first successful note save writes `backend/data/notes.json`. If that file is missing, `GET /api/notes` returns an empty list; it does not invent or overwrite notes. If the file contains broken JSON, the server reports an error instead of silently replacing it.
+
+#### Inspector walkthrough and edge cases
+
+1. Start the server and open the page at `http://127.0.0.1:3000`. Check the status message at the top, then open the browser developer tools' **Network** tab and reload. Find `health`, `radar`, `jargon`, and `notes`; inspect their status codes and JSON responses.
+2. Save a notebook item, refresh, and inspect `backend/data/notes.json`. Delete the note in the page and check that the JSON file changes. The UI only changes after the server confirms the save.
+3. Stop the server and open `Frontend/index.html` directly. Confirm the top status explains that the backend is offline, Radar/Jargon still render, and notebook edits continue using this browser's local storage. This fallback does not sync the browser's notes into the server automatically.
+4. Restart the server and check the API again. If notes are not loading, inspect the server terminal and the browser's Network response; a missing JSON file is treated as an empty list, while invalid JSON is an explicit server error.
+5. To see input validation, send an invalid request from PowerShell:
+
+   ```powershell
+   Invoke-RestMethod -Uri http://127.0.0.1:3000/api/notes -Method Put -ContentType "application/json" -Body '[{"type":"Unknown","title":"","body":3}]'
+   ```
+
+   It should return HTTP 400 and leave the existing notes unchanged.
+6. If the page cannot connect, check that the server terminal is still running, that the address is exactly `127.0.0.1:3000`, and that no other process is already using port 3000. Use the backend-served page for API mode; opening the HTML through another development server uses a different origin and keeps the browser-only fallback.
+
+The API is intentionally local and unauthenticated for learning. Do not expose this development server to the public internet or treat the JSON file as a secure multi-user database.
+
+### Sprint 5: Real-World Release Sync
+
+Sprint 5 adds one narrow external integration to the existing Jargon & Updates view: a manual refresh of official [Hugging Face Transformers releases](https://api.github.com/repos/huggingface/transformers/releases?per_page=5), retrieved from GitHub's structured Releases API. This gives the project a real, checkable update feed without scraping pages, introducing a model/AI API, or asking for a token. The frontend calls only the local backend; the backend owns the external request, validation, timeout, and cache.
+
+#### Data flow
+
+```text
+Decoder page loads or user selects "Refresh official updates"
+        |
+        v
+Frontend -> GET /api/updates
+        |    POST /api/updates/refresh
+        v
+Backend requests the fixed GitHub Releases API URL
+        |  checks HTTP response, JSON shape, fields, links, and dates
+        v
+backend/data/updates.json (atomic local cache)
+        |
+        v
+Validated update cards + sync state -> Decoder
+```
+
+The refresh gets at most five releases, has an eight-second timeout, and accepts only release links for the expected GitHub project. The server converts each release into the Decoder's existing update shape, keeping the source link and release date visible. It does not interpret release notes as independently verified claims.
+
+`GET /api/updates` returns the last saved feed, or the already-curated Decoder updates if no good cache exists. `POST /api/updates/refresh` fetches a fresh batch. If GitHub is unreachable, times out, returns an HTTP error, or sends invalid data, the server keeps the previous cache (or the curated updates) and returns a visible fallback status instead of replacing good data. A successful response is written to a temporary file and renamed into place so an interrupted write is less likely to corrupt the cache.
+
+The Decoder displays the state beside a **Refresh official updates** button: initial/cached data, **synced** (with its time), **offline/fallback**, **loading**, or **error**. Reloading reads the persisted cache; it does not automatically make another external request. The original curated entries remain available alongside the live release cards.
+
+#### Routes and configuration
+
+| Method | Route | What it does |
+|---|---|---|
+| `GET` | `/api/updates` | Reads the validated local release cache or returns curated fallback updates |
+| `POST` | `/api/updates/refresh` | Fetches, validates, maps, and saves the latest official releases |
+
+No API key or `.env` file is needed. The existing `PORT` variable can change the local server port; the external request timeout is kept at eight seconds in `backend/updates.js`. GitHub's unauthenticated API has a per-IP rate limit, so use the manual button only when you want fresh data rather than polling. The source URL is fixed in the backend; the UI cannot supply arbitrary URLs.
+
+The root [.gitignore](.gitignore) excludes `.env` files, dependencies, temporary cache writes, and `backend/data/updates.json`. The generated cache is local runtime data and should not be committed. Do not put access tokens or other secrets in frontend files; if a future private API needs a key, keep it in an ignored backend-only environment file and never expose it to browser JavaScript.
+
+#### Run and test
+
+Start the backend as in Sprint 4:
+
+```powershell
+cd .\backend
+npm start
+```
+
+Open **http://127.0.0.1:3000**, select **Jargon & Updates**, then use **Refresh official updates**. In another terminal, inspect the JSON responses:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3000/api/updates
+Invoke-RestMethod -Uri http://127.0.0.1:3000/api/updates/refresh -Method Post
+Get-Content .\backend\data\updates.json
+```
+
+Run the backend tests from `backend/`:
+
+```powershell
+npm test
+```
+
+#### Inspector test checklist
+
+1. **Normal refresh:** Start with network access, open the Decoder, press refresh once, and check the status, release dates, titles, and source links. Open a release link and compare its card to the official release page.
+2. **Saved reload:** Reload the browser page. Confirm the saved release cards appear with their last-sync time and that the refresh button remains available.
+3. **External failure:** Disconnect the network or use the request while GitHub is unavailable. The UI should say offline/fallback, keep the last cached or curated cards visible, and the server should remain responsive.
+4. **Timeout:** The external request is capped at eight seconds. The test suite also injects a slow source and verifies that the last good cache remains available.
+5. **Invalid data:** The release mapper rejects missing fields, invalid dates, unexpected links, and malformed release data. `npm test` includes a deliberately invalid source response; no arbitrary import URL is exposed to the browser.
+6. **No previous cache:** With no `backend/data/updates.json`, check that the existing curated updates still appear. A failed refresh must not create a broken cache.
+7. **Existing features:** Search/filter the Decoder after a sync, switch to Radar and Notebook, and verify those sections still work. Open `Frontend/index.html` directly to confirm the backend-offline curated fallback and the Sprint 4 browser notebook remain usable.
 
 ### Suggested Sprint Rhythm
 

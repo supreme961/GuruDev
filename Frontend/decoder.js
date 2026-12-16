@@ -12,6 +12,11 @@ const decoderCategories = document.getElementById("decoder-categories");
 const decoderCards = document.getElementById("decoder-cards");
 const decoderCounter = document.getElementById("decoder-counter");
 const decoderEmpty = document.getElementById("decoder-empty");
+const updatesStatus = document.getElementById("updates-status");
+const refreshUpdatesButton = document.getElementById("refresh-updates");
+let baseDecoderEntries = decoderEntries;
+let syncedUpdateEntries = [];
+let updatesBackendAvailable = false;
 
 function escapeDecoderHtml(value) {
   const textElement = document.createElement("span");
@@ -117,6 +122,33 @@ function renderDecoderEntries() {
   decoderCards.hidden = matchingEntries.length === 0;
 }
 
+function renderUpdateItems(items) {
+  const entriesById = new Map(baseDecoderEntries.map((entry) => [entry.id, entry]));
+  items.forEach((item) => entriesById.set(item.id, item));
+  decoderEntries = [...entriesById.values()];
+  renderDecoderCategories();
+  renderDecoderEntries();
+  renderNotebookTopics();
+}
+
+function showUpdateStatus(payload) {
+  const syncTime = payload.syncedAt && !Number.isNaN(Date.parse(payload.syncedAt))
+    ? ` Last successful sync: ${new Date(payload.syncedAt).toLocaleString()}.`
+    : "";
+  updatesStatus.textContent = `${payload.message}${syncTime}`;
+  updatesStatus.dataset.state = payload.status;
+
+  if (Array.isArray(payload.items)) {
+    syncedUpdateEntries = payload.items;
+    renderUpdateItems(syncedUpdateEntries);
+  }
+}
+
+function showUpdateError(message) {
+  updatesStatus.textContent = message;
+  updatesStatus.dataset.state = "error";
+}
+
 viewButtons.forEach((button) => {
   button.addEventListener("click", () => {
     setActiveView(button.dataset.view);
@@ -141,3 +173,67 @@ decoderCategories.addEventListener("click", (event) => {
 
 renderDecoderCategories();
 renderDecoderEntries();
+
+window.gurudevApi.ready.then(async (isAvailable) => {
+  updatesBackendAvailable = isAvailable;
+  refreshUpdatesButton.disabled = !isAvailable;
+  if (!isAvailable) {
+    showUpdateStatus({
+      status: "fallback",
+      message: "Backend offline. Showing built-in curated updates; start the server to refresh."
+    });
+    return;
+  }
+
+  try {
+    const serverEntries = await window.gurudevApi.getJargon();
+    if (!Array.isArray(serverEntries)) {
+      throw new Error("The Jargon endpoint returned an unexpected data format.");
+    }
+    baseDecoderEntries = serverEntries;
+    renderUpdateItems(syncedUpdateEntries);
+  } catch (error) {
+    console.error("Could not load Jargon data from the backend.", error);
+    window.gurudevApi.setStatus(
+      "Backend is running, but Jargon data could not be loaded. Showing the built-in data instead.",
+      true
+    );
+  }
+
+  try {
+    const updatePayload = await window.gurudevApi.getUpdates();
+    if (!Array.isArray(updatePayload.items) ||
+        !["cached", "fallback"].includes(updatePayload.status) ||
+        typeof updatePayload.message !== "string") {
+      throw new Error("The updates endpoint returned an unexpected response.");
+    }
+    showUpdateStatus(updatePayload);
+  } catch (error) {
+    console.error("Could not load saved ecosystem updates.", error);
+    showUpdateError("Saved updates could not be loaded. Built-in curated updates are still available.");
+  }
+});
+
+refreshUpdatesButton.addEventListener("click", async () => {
+  if (!updatesBackendAvailable) {
+    return;
+  }
+
+  refreshUpdatesButton.disabled = true;
+  updatesStatus.textContent = "Refreshing official Hugging Face releases...";
+  updatesStatus.dataset.state = "loading";
+  try {
+    const updatePayload = await window.gurudevApi.refreshUpdates();
+    if (!Array.isArray(updatePayload.items) ||
+        !["synced", "offline", "fallback", "error"].includes(updatePayload.status) ||
+        typeof updatePayload.message !== "string") {
+      throw new Error("The refresh endpoint returned an unexpected response.");
+    }
+    showUpdateStatus(updatePayload);
+  } catch (error) {
+    console.error("Could not refresh ecosystem updates.", error);
+    showUpdateError("Refresh failed. Existing curated and saved updates remain available.");
+  } finally {
+    refreshUpdatesButton.disabled = !updatesBackendAvailable;
+  }
+});

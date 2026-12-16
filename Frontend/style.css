@@ -304,6 +304,54 @@ h1 {
   color: var(--text-secondary);
 }
 
+.updates-sync {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.updates-status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.updates-status[data-state="error"],
+.updates-status[data-state="offline"] {
+  color: #a12c3a;
+}
+
+.updates-refresh {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.updates-refresh:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface-soft);
+}
+
+.updates-refresh:focus-visible {
+  outline: 3px solid rgba(49, 87, 213, 0.3);
+  outline-offset: 3px;
+}
+
+.updates-refresh:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .decoder-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -587,6 +635,17 @@ h1 {
   font-weight: 700;
 }
 
+.api-status {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.api-status[data-error="true"] {
+  color: #a12c3a;
+  font-weight: 700;
+}
+
 @media (max-width: 900px) {
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -634,6 +693,15 @@ h1 {
 
   .decoder-card-heading {
     flex-direction: column;
+  }
+
+  .updates-sync {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .updates-refresh {
+    width: 100%;
   }
 
   .ai-card {

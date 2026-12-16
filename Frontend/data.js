@@ -1,6 +1,6 @@
 // This array is the data source for the AI Radar cards.
 // Each category name should match a category button in index.html.
-const aiTools = [
+let aiTools = [
   {
     id: "google-gemini",
     name: "Gemini",
@@ -92,3 +92,7 @@ const aiTools = [
     oneLineTakeaway: "A strong choice for builders who want control through open or self-hosted models."
   }
 ];
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = aiTools;
+}

@@ -4,7 +4,9 @@ const notebookState = {
   activeType: "All",
   searchText: "",
   notes: [],
-  storageAvailable: true
+  storageAvailable: true,
+  storageMode: "browser",
+  saving: false
 };
 
 const noteForm = document.getElementById("note-form");
@@ -20,6 +22,7 @@ const notebookCounter = document.getElementById("notebook-counter");
 const notebookEmpty = document.getElementById("notebook-empty");
 const notebookStatus = document.getElementById("notebook-status");
 const resetNotesButton = document.getElementById("reset-notes-button");
+const saveNoteButton = document.getElementById("save-note-button");
 
 function escapeNotebookHtml(value) {
   const textElement = document.createElement("span");
@@ -70,12 +73,9 @@ function disableNotebookEditing() {
   resetNotesButton.disabled = true;
 }
 
-function showStorageError(action) {
+function showStorageError(message) {
   disableNotebookEditing();
-  setNotebookStatus(
-    `Browser storage could not ${action}. Your saved notes were not changed. Check this browser's storage settings and reload.`,
-    true
-  );
+  setNotebookStatus(message, true);
   renderNotebook();
 }
 
@@ -91,19 +91,36 @@ function isValidNote(note) {
     !Number.isNaN(Date.parse(note.createdAt));
 }
 
-function readSavedNotes() {
+async function readSavedNotes() {
+  const backendAvailable = await window.gurudevApi.ready;
+  if (backendAvailable) {
+    notebookState.storageMode = "server";
+    try {
+      const savedNotes = await window.gurudevApi.getNotes();
+      if (!Array.isArray(savedNotes) || !savedNotes.every(isValidNote)) {
+        throw new Error("The server returned notes in an unexpected format.");
+      }
+      notebookState.notes = savedNotes;
+      setNotebookStatus("Your notes were loaded from the backend JSON file.", false);
+    } catch (error) {
+      showStorageError(`Server notes could not be loaded: ${error.message} Your data was not changed.`);
+    }
+    renderNotebook();
+    return;
+  }
+
   let savedValue;
   try {
     savedValue = localStorage.getItem(NOTE_STORAGE_KEY);
   } catch (error) {
-    showStorageError("be read");
+    showStorageError("Browser storage could not be read. Your saved notes were not changed.");
     return;
   }
 
   if (savedValue === null) {
     notebookState.notes = createStarterNotes();
     if (writeNotes(notebookState.notes)) {
-      setNotebookStatus("Starter notes are ready. Notes stay in this browser.", false);
+      setNotebookStatus("Backend offline. Starter notes are saved in this browser.", false);
     }
     return;
   }
@@ -116,21 +133,32 @@ function readSavedNotes() {
     notebookState.notes = parsedNotes;
     setNotebookStatus("Your notes were loaded from this browser.", false);
   } catch (error) {
-    disableNotebookEditing();
-    setNotebookStatus(
-      "Saved notes could not be read because their data is invalid. The saved data was left untouched.",
-      true
-    );
+    showStorageError("Saved notes have an invalid format. The saved data was left untouched.");
   }
 }
 
-function writeNotes(notes) {
+async function writeNotes(notes) {
+  notebookState.saving = true;
+  saveNoteButton.disabled = true;
+  resetNotesButton.disabled = true;
   try {
-    localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(notes));
+    if (notebookState.storageMode === "server") {
+      await window.gurudevApi.saveNotes(notes);
+    } else {
+      localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(notes));
+    }
     return true;
   } catch (error) {
-    showStorageError("be saved");
+    const location = notebookState.storageMode === "server" ? "server" : "browser storage";
+    showStorageError(`Notes could not be saved to ${location}: ${error.message} Your saved notes were not changed.`);
     return false;
+  } finally {
+    notebookState.saving = false;
+    if (notebookState.storageAvailable) {
+      saveNoteButton.disabled = false;
+      resetNotesButton.disabled = false;
+    }
+    renderNotebook();
   }
 }
 
@@ -225,9 +253,9 @@ function renderNotebook() {
   notebookCards.hidden = matchingNotes.length === 0;
 }
 
-noteForm.addEventListener("submit", (event) => {
+noteForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!notebookState.storageAvailable) {
+  if (!notebookState.storageAvailable || notebookState.saving) {
     return;
   }
 
@@ -249,7 +277,7 @@ noteForm.addEventListener("submit", (event) => {
   };
   const updatedNotes = [newNote, ...notebookState.notes];
 
-  if (writeNotes(updatedNotes)) {
+  if (await writeNotes(updatedNotes)) {
     notebookState.notes = updatedNotes;
     noteForm.reset();
     notebookState.searchText = "";
@@ -257,7 +285,8 @@ noteForm.addEventListener("submit", (event) => {
     notebookState.activeType = "All";
     renderNotebookFilters();
     renderNotebook();
-    setNotebookStatus("Note saved in this browser.", false);
+    const location = notebookState.storageMode === "server" ? "the backend." : "this browser.";
+    setNotebookStatus(`Note saved in ${location}`, false);
     noteTitleInput.focus();
   }
 });
@@ -278,22 +307,22 @@ notebookFilters.addEventListener("click", (event) => {
   renderNotebook();
 });
 
-notebookCards.addEventListener("click", (event) => {
+notebookCards.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-delete-note]");
-  if (!button || !notebookState.storageAvailable) {
+  if (!button || !notebookState.storageAvailable || notebookState.saving) {
     return;
   }
 
   const updatedNotes = notebookState.notes.filter((note) => note.id !== button.dataset.deleteNote);
-  if (writeNotes(updatedNotes)) {
+  if (await writeNotes(updatedNotes)) {
     notebookState.notes = updatedNotes;
     renderNotebook();
     setNotebookStatus("Note deleted.", false);
   }
 });
 
-resetNotesButton.addEventListener("click", () => {
-  if (!notebookState.storageAvailable) {
+resetNotesButton.addEventListener("click", async () => {
+  if (!notebookState.storageAvailable || notebookState.saving) {
     return;
   }
   if (!window.confirm("Replace your notes with the three starter notes? This removes notes you added.")) {
@@ -301,7 +330,7 @@ resetNotesButton.addEventListener("click", () => {
   }
 
   const starterNotes = createStarterNotes();
-  if (writeNotes(starterNotes)) {
+  if (await writeNotes(starterNotes)) {
     notebookState.notes = starterNotes;
     notebookState.searchText = "";
     notebookSearch.value = "";
@@ -313,6 +342,6 @@ resetNotesButton.addEventListener("click", () => {
 });
 
 renderNotebookTopics();
-readSavedNotes();
 renderNotebookFilters();
 renderNotebook();
+readSavedNotes();

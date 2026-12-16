@@ -1,6 +1,6 @@
 // Curated, beginner-friendly entries for the Jargon & Updates view.
 // Update entries include a dated source so readers can check the original context.
-const decoderEntries = [
+let decoderEntries = [
   {
     id: "context-window",
     type: "term",
@@ -87,3 +87,7 @@ const decoderEntries = [
     searchTerms: ["open models", "model hub", "hugging face", "repository"]
   }
 ];
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = decoderEntries;
+}
